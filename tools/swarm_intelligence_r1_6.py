@@ -15,9 +15,15 @@ THRESHOLDS=(.25,.5,1.,2.)
 FALLBACK=99.
 
 def logodds(prior,probs,x):
-    return math.log((prior[1]+1)/(prior[0]+1))+sum(
-        math.log((probs[1][j] if v else 1-probs[1][j])/
-                 (probs[0][j] if v else 1-probs[0][j])) for j,v in enumerate(x))
+    # Reproduce Stats.predict's exact operation order and tie behavior.
+    scores=[]
+    for y in (0,1):
+        score=math.log((prior[y]+1)/(sum(prior)+2))
+        for j,v in enumerate(x):
+            p=probs[y][j]
+            score+=math.log(p if v else 1-p)
+        scores.append(score)
+    return scores[1]-scores[0]
 
 @dataclass(frozen=True)
 class Cortex:
@@ -79,6 +85,7 @@ def collect(seeds,phase,priv,pub):
                 isolated=correct(s,ev)
                 protected=evaluate(b,e,ev,2.,True)
                 assert protected["correct"]==isolated and protected["active"]==0
+                assert all(route(b,e,x,2.,True)==(s.predict(x),False) for x,_ in ev)
                 cand=[]
                 for t in THRESHOLDS:
                     v=evaluate(b,e,val,t);z=evaluate(b,e,ev,t)
@@ -160,7 +167,8 @@ class Snap(unittest.TestCase):
         h=self.b.fingerprint();self.s.learn((0,)*DIM,0)
         self.assertEqual(h,self.b.fingerprint())
     def test_core_equivalence(self):
-        for x in [(0,)*DIM,(1,)*DIM,tuple(i%2 for i in range(DIM))]:
+        from itertools import product
+        for x in product((0,1),repeat=DIM):
             self.assertEqual(self.b.predict(x),self.s.predict(x))
     def test_protected_no_activation(self):
         for x in [(0,)*DIM,(1,)*DIM,tuple(i%2 for i in range(DIM))]:
