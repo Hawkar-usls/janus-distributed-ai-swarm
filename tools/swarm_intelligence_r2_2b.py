@@ -177,10 +177,11 @@ def exam(root,history,workers,trained,out):
         for arm in ("0","1","central"):
             name=v+arm;oldname="old"+arm
             loss={s:{mode:paired(rs,mode,name,oldname)["losses"] for mode in MODES} for s,rs in (("held",held),("old",ret))}
-            individual[name]={"loss_vs_predecessor":loss,"anchor_delta_vs_parent":nll[name]-nll["base"],
+            parent_loss={s:{mode:paired(rs,mode,name,"base")["losses"] for mode in MODES} for s,rs in (("held",held),("old",ret))}
+            individual[name]={"loss_vs_predecessor":loss,"loss_vs_parent":parent_loss,"anchor_delta_vs_parent":nll[name]-nll["base"],
                 "anchor_delta_vs_predecessor":nll[name]-nll[oldname],
                 "preserved":all(n==0 for x in loss.values() for n in x.values()) and nll[name]<=nll["base"]+0.01
-                and nll[name]<=nll[oldname]+0.01}
+                and nll[name]<=nll[oldname]+0.01 and all(n==0 for x in parent_loss.values() for n in x.values())}
     g=scores["held"]["distill_router"];o=scores["old"]["distill_router"]
     safe=all(x[m]["lost_vs_r22a"]==x[m]["lost_vs_base"]==0 for x in (g,o) for m in MODES)
     benefit=sum(g[m]["correct"] for m in MODES)>sum(scores["held"]["r22a"][m]["correct"] for m in MODES)
