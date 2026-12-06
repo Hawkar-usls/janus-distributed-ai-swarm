@@ -1,4 +1,4 @@
-name: SWARM R1.6 SNAP
+name: SWARM R1.7 SNAP
 on:
   push:
     branches: [research/swarm-intelligence-r1]
@@ -24,6 +24,7 @@ jobs:
           python3 tools/swarm_intelligence_r1_4.py
           python3 tools/swarm_intelligence_r1_5.py
           python3 tools/swarm_intelligence_r1_6.py
+          python3 tools/swarm_intelligence_r1_7.py
       - name: Preserve synthetic audit records
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -36,5 +37,12 @@ jobs:
         with:
           name: swarm-r1-6-evidence
           path: swarm-r1-6-evidence/
+          retention-days: 90
+          if-no-files-found: error
+      - name: Preserve R1.7 synthetic audit records
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: swarm-r1-7-evidence
+          path: swarm-r1-7-evidence/
           retention-days: 90
           if-no-files-found: error
