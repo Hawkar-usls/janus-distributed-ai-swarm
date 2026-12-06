@@ -1,4 +1,4 @@
-name: SWARM R1.1 SNAP
+name: SWARM R1.2 SNAP
 on:
   push:
     branches: [research/swarm-intelligence-r1]
@@ -19,3 +19,4 @@ jobs:
           openssl version
           python3 tools/swarm_intelligence_r1.py
           python3 tools/swarm_intelligence_r1_1.py
+          python3 tools/swarm_intelligence_r1_2.py
