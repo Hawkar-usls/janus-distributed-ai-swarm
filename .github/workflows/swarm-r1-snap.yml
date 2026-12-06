@@ -1,4 +1,4 @@
-name: SWARM R1.8 SNAP
+name: SWARM R1.9 SNAP
 on:
   push:
     branches: [research/swarm-intelligence-r1]
@@ -11,7 +11,7 @@ jobs:
   snap:
     if: ${{ github.event.repository.private == false }}
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Reference exams
@@ -26,6 +26,7 @@ jobs:
           python3 tools/swarm_intelligence_r1_6.py
           python3 tools/swarm_intelligence_r1_7.py
           python3 tools/swarm_intelligence_r1_8.py
+          python3 tools/swarm_intelligence_r1_9.py
       - name: Preserve synthetic audit records
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -52,5 +53,12 @@ jobs:
         with:
           name: swarm-r1-8-evidence
           path: swarm-r1-8-evidence/
+          retention-days: 90
+          if-no-files-found: error
+      - name: Preserve R1.9 synthetic audit records
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: swarm-r1-9-evidence
+          path: swarm-r1-9-evidence/
           retention-days: 90
           if-no-files-found: error
