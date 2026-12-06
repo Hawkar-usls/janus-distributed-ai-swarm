@@ -1,4 +1,4 @@
-name: SWARM R1.3 SNAP
+name: SWARM R1.4 SNAP
 on:
   push:
     branches: [research/swarm-intelligence-r1]
@@ -21,3 +21,4 @@ jobs:
           python3 tools/swarm_intelligence_r1_1.py
           python3 tools/swarm_intelligence_r1_2.py
           python3 tools/swarm_intelligence_r1_3.py
+          python3 tools/swarm_intelligence_r1_4.py
