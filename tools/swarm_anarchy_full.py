@@ -26,7 +26,7 @@ def main():
     a=p.parse_args();root=Path(a.anarchy).resolve();flow=Path(a.flow).resolve()
     for name,pin in PINS.items():req(blob(root/"tools"/name)==pin,"ANARCHY_SOURCE_DRIFT")
     req(blob(flow/"tools/flow_r26_anarchy.py")==FLOW and blob(flow/"tools/anarchy_r1_shadow.py")==PINS["anarchy_r1_shadow.py"],"FLOW_PIN")
-    sys.path.insert(0,str(root/"tools"));sys.path.insert(0,str(flow))
+    sys.path.insert(0,str(root/"tools"));sys.path.insert(0,str(flow/"tools"));sys.path.insert(0,str(flow))
     import anarchy_r1_shadow as r1
     import anarchy_r11_journal as r11
     import anarchy_r12_adaptive as r12
