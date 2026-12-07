@@ -1,0 +1,80 @@
+name: SWARM R2.2 Native Neural Exam
+on:
+  push:
+    branches: [research/swarm-intelligence-r1]
+    paths:
+      - 'tools/swarm_intelligence_r2_2.py'
+      - '.github/workflows/swarm-r2-native-neural.yml'
+permissions:
+  contents: read
+jobs:
+  train:
+    if: ${{ github.event.repository.private == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: ['0', '1', 'central']
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Hawkar-usls/Janus-Demiurge
+          ref: cbc87263d318dc944b91de91c2473cc4fe81197e
+          path: native
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python --version
+      - run: python -m pip install --disable-pip-version-check torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install --disable-pip-version-check numpy==2.2.6
+      - run: python -c 'import torch, numpy; print(torch.__version__, numpy.__version__); assert torch.tensor([1.0]).numpy().tolist() == [1.0]'
+      - run: python3 tools/swarm_intelligence_r2_2.py train --root native --arm ${{ matrix.arm }} --out candidate
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: worker-${{ matrix.arm }}
+          path: candidate/
+          retention-days: 90
+          if-no-files-found: error
+  exam:
+    needs: train
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Hawkar-usls/Janus-Demiurge
+          ref: cbc87263d318dc944b91de91c2473cc4fe81197e
+          path: native
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Hawkar-usls/Janus-Demiurge
+          ref: 7d7a95db3e3899307875b1efc5ffb45cc4a717d7
+          path: heritage
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python --version
+      - run: python -m pip install --disable-pip-version-check torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install --disable-pip-version-check numpy==2.2.6
+      - run: python -c 'import torch, numpy; print(torch.__version__, numpy.__version__); assert torch.tensor([1.0]).numpy().tolist() == [1.0]'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: worker-*
+          path: workers
+      - run: python3 tools/swarm_intelligence_r2_2.py exam --root native --history heritage --workers workers --out evidence
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r22-native-neural-exam
+          path: evidence/
+          retention-days: 90
+          if-no-files-found: error

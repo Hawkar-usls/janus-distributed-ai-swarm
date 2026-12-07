@@ -1,0 +1,122 @@
+name: SWARM R2.3D Protected Compositional Learning
+on:
+  push:
+    branches: [research/swarm-intelligence-r1]
+    paths:
+      - 'tools/swarm_essence_r2_3d.py'
+      - '.github/workflows/swarm-r23d-learning.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    if: ${{ github.event.repository.private == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DOWNLOAD_TIMEOUT: '120'
+      TOKENIZERS_PARALLELISM: 'false'
+      OMP_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Hawkar-usls/Janus-Demiurge
+          ref: 253e618ec5d422dbdec29ca043d70f91c8719e6e
+          path: demiurge
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Hawkar-usls/Janus-Demiurge
+          ref: 890a69e7b9abd8fd0886515490b4f237ada05dcf
+          path: essence
+          persist-credentials: false
+          sparse-checkout: |
+            models/v54gen0003
+            research/essence/peer_v48_state
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --disable-pip-version-check torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install --disable-pip-version-check numpy==2.2.6 transformers==4.48.3 peft==0.13.2 safetensors==0.5.3
+      - run: python3 tools/swarm_essence_r2_3d.py snap
+      - run: python3 tools/swarm_essence_r2_3d.py train --demiurge demiurge --state essence --out trained
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r23d-isolated-child
+          path: trained/
+          retention-days: 90
+          if-no-files-found: error
+  exam:
+    needs: train
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DOWNLOAD_TIMEOUT: '120'
+      TOKENIZERS_PARALLELISM: 'false'
+      OMP_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Hawkar-usls/Janus-Demiurge
+          ref: cbc87263d318dc944b91de91c2473cc4fe81197e
+          path: native
+          persist-credentials: false
+          sparse-checkout: janus_model
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Hawkar-usls/Janus-Demiurge
+          ref: 253e618ec5d422dbdec29ca043d70f91c8719e6e
+          path: demiurge
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Hawkar-usls/Janus-Demiurge
+          ref: 890a69e7b9abd8fd0886515490b4f237ada05dcf
+          path: essence
+          persist-credentials: false
+          sparse-checkout: |
+            models/v54gen0003
+            research/essence/peer_v48_state
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Hawkar-usls/Janus-Demiurge
+          ref: 2767812bb7021e84a637b27a97721dc4f06a51b4
+          path: anarchy
+          persist-credentials: false
+          sparse-checkout: tools
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --disable-pip-version-check torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install --disable-pip-version-check numpy==2.2.6 transformers==4.48.3 peft==0.13.2 safetensors==0.5.3
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47715895768
+          pattern: worker-*
+          path: workers
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47849732706
+          name: r23c-compositional-neural
+          path: prior
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: r23d-isolated-child
+          path: trained
+      - run: python3 tools/swarm_essence_r2_3d.py exam --root native --demiurge demiurge --state essence --workers workers --anarchy anarchy --prior prior --trained trained --out evidence
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r23d-protected-learning-evidence
+          path: evidence/
+          retention-days: 90
+          if-no-files-found: error
