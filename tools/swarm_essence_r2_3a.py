@@ -105,7 +105,7 @@ def report(held,policy):
     names=list(held[0]["responses"]);m={k:sum(ok(r,k) for r in held) for k in names}
     wins=losses=0;used=Counter();verified=[]
     for r in held:
-        key=policy[r["task"]["group"]];used[key]+=1
+        key=policy.get(QUERIES.get(r["task"]["body"]["question"]),"swarm");used[key]+=1
         good=ok(r,key);prior=ok(r,"swarm")
         wins+=int(good and not prior);losses+=int(prior and not good)
         r["selected"]=key
