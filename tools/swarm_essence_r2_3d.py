@@ -40,13 +40,13 @@ def setup(args,training):
     verify_adapter_header(adapter/"adapter_model.safetensors");state.check_model(adapter,ESS,LINE)
     Q,m=neural.load_parent(adapter,{"parent_adapter_sha256":ESS,"parent_lineage_sha256":LINE},train=training)
     return Q,m,adapter,neural,state,v54,oracle
-def replay(args,state,v54,oracle):
+def replay(args,state,v54,oracle,exam_only=False):
     cwd=Path.cwd()
     try:
         os.chdir(Path(args.demiurge).resolve())
         legacy=v54.sample_legacy()
         lock=oracle.lock_check(oracle.read("research/essence/peer_v46/oracle_lock.json"))
-        old=[{"key":"legacy_holdout","prompt":r["prompt"],"answer":r["expected"]} for r in oracle.sample_set(lock,"holdout")[:8]]
+        old=[{"key":"legacy_holdout","prompt":r["prompt"],"answer":r["expected"]} for r in oracle.sample_set(lock,"holdout")[:8]] if exam_only else []
     finally:os.chdir(cwd)
     memory=v54.verify_memory(state.load(Path(args.state)/"research/essence/peer_v48_state/ledger.json"))
     require(bool(legacy) and bool(memory),"REPLAY_MISSING")
@@ -152,7 +152,7 @@ def exam(args):
     require(tensorhash(m,True)==rec["frozen_base"],"FROZEN_BASE_PIN")
     m.load_adapter(str(child),adapter_name="candidate",is_trainable=False);m.eval()
     prior=diag(args.prior)
-    old,ret=replay(args,state,v54,oracle)
+    old,ret=replay(args,state,v54,oracle,exam_only=True)
     retention={}
     for name in ("default","candidate"):
         m.set_adapter(name);retention[name]=neural.scores(Q,m,ret)
