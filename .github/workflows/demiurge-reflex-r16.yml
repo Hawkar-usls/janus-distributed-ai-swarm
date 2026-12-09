@@ -35,8 +35,11 @@ jobs:
             exit 0
           fi
           if [ "$GITHUB_EVENT_NAME" = schedule ]; then
-            gh api 'repos/Hawkar-usls/janus-distributed-ai-swarm/git/trees/janus/reflex-r16-state' > "$RUNNER_TEMP/state-tree.json"
-            if python3 -c 'import json,sys; x=json.load(open(sys.argv[1])); sys.exit(0 if any(t["path"]=="reflex-r16-receipt.json" for t in x["tree"]) else 1)' "$RUNNER_TEMP/state-tree.json"; then
+            head=$(gh api 'repos/Hawkar-usls/janus-distributed-ai-swarm/git/ref/heads/janus/reflex-r16-state' --jq .object.sha)
+            [[ "$head" =~ ^[0-9a-f]{40}$ ]]
+            gh api "repos/Hawkar-usls/janus-distributed-ai-swarm/git/trees/$head" > "$RUNNER_TEMP/state-tree.json"
+            marker=$(python3 -c 'import json,sys; x=json.load(open(sys.argv[1])); assert x["truncated"] is False; print("present" if any(t["path"]=="reflex-r16-receipt.json" for t in x["tree"]) else "absent")' "$RUNNER_TEMP/state-tree.json")
+            if [ "$marker" = present ]; then
               echo 'ALREADY_RECORDED_NO_ACTION'
               echo 'allow=false' >> "$GITHUB_OUTPUT"
               exit 0
