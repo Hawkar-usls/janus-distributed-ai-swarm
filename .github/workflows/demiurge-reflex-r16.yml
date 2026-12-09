@@ -1,0 +1,105 @@
+name: SWARM R1.6 autonomous organ reflex pilot
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tools/demiurge_reflex_r16.py'
+      - '.github/workflows/demiurge-reflex-r16.yml'
+  schedule:
+    - cron: '17 */6 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: swarm-reflex-r16
+  cancel-in-progress: false
+jobs:
+  reflex:
+    if: github.repository == 'Hawkar-usls/janus-distributed-ai-swarm' && (github.event_name == 'schedule' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/autonomous-organ-reflex-r16'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      executed: ${{ steps.reflex.outputs.executed }}
+    steps:
+      - name: Check pilot deadline and durable receipt
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          if [ "$(date +%s)" -ge "$(date -u -d '2026-12-10T09:38:05Z' +%s)" ]; then
+            echo 'PILOT_EXPIRED_NO_ACTION'
+            echo 'allow=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            gh api 'repos/Hawkar-usls/janus-distributed-ai-swarm/git/trees/janus/reflex-r16-state' > "$RUNNER_TEMP/state-tree.json"
+            if python3 -c 'import json,sys; x=json.load(open(sys.argv[1])); sys.exit(0 if any(t["path"]=="reflex-r16-receipt.json" for t in x["tree"]) else 1)' "$RUNNER_TEMP/state-tree.json"; then
+              echo 'ALREADY_RECORDED_NO_ACTION'
+              echo 'allow=false' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo 'allow=true' >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.allow == 'true'
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools/demiurge_reflex_r16.py
+            tools/demiurge_spiral_swarm.py
+            tools/swarm_genome_ledger.py
+          sparse-checkout-cone-mode: false
+      - name: Pull command directly from Demiurge
+        if: steps.gate.outputs.allow == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/reflex"
+          gh api repos/Hawkar-usls/Janus-Demiurge/actions/runs/48272714336 > "$RUNNER_TEMP/reflex/source-run.json"
+          gh run download 48272714336 --repo Hawkar-usls/Janus-Demiurge --name reflex-command-r16 --dir "$RUNNER_TEMP/reflex"
+      - name: Validate command and execute local read-only reflex
+        id: reflex
+        if: steps.gate.outputs.allow == 'true'
+        run: |
+          python3 tools/demiurge_reflex_r16.py "$RUNNER_TEMP/reflex" "$RUNNER_TEMP/reflex-r16-receipt.json"
+          echo 'executed=true' >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.reflex.outputs.executed == 'true'
+        with:
+          name: reflex-r16-receipt
+          path: ${{ runner.temp }}/reflex-r16-receipt.json
+          retention-days: 7
+  persist:
+    needs: reflex
+    if: github.event_name == 'schedule' && needs.reflex.outputs.executed == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: reflex-r16-receipt
+          path: ${{ runner.temp }}/receipt
+      - name: Create-only receipt in isolated local state branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          p="$RUNNER_TEMP/receipt/reflex-r16-receipt.json"
+          python3 - "$p" <<'PY'
+          import json,sys,os
+          r=json.load(open(sys.argv[1]))
+          assert r["command_id"]=="28ea04dd7e64400a298d7925421198edab2bb9cc61bd7aaed5f9715d2d872e21"
+          assert r["target_run"]==os.environ["GITHUB_RUN_ID"] and r["trigger"]=="schedule"
+          assert r["autonomous_schedule"] is True and r["status"]=="PASS_REFERENCE_REFLEX"
+          assert r["learning_updates"]==0 and r["production_admission"]=="HOLD"
+          PY
+          gh api --method PUT repos/Hawkar-usls/janus-distributed-ai-swarm/contents/reflex-r16-receipt.json \
+            -f branch=janus/reflex-r16-state \
+            -f message='R1.6 scheduled reference reflex receipt' \
+            -f content="$(base64 -w0 "$p")" --jq '.commit.sha'
