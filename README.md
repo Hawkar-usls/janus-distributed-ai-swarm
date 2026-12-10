@@ -31,6 +31,12 @@ The maintained repository is now **source-available for evaluation, not open sou
 
 Machine-readable status: [`PROJECT_STATUS.json`](PROJECT_STATUS.json)
 
+### K2 native protocol recovery — HOLD
+
+As of 2026-12-10 23:54 Kyiv, the [frozen contract](https://github.com/Hawkar-usls/janus-meta-registry/blob/8567593a0024a396e86ad31df6afa88c8c8fe374/data/K2_R1_1_NATIVE_PROTOCOL_RECOVERY.json) and [identity/utility addendum](https://github.com/Hawkar-usls/janus-meta-registry/blob/ec26ff0aec32f81794bfbcbb5d326a5201dbf2e9/data/K2_R1_1B_IDENTITY_AND_PROSPECTIVE_UTILITY_EXAM.json) are only partially implemented. The adapter implementation is pinned at commit `120298852998f2efa51ce5a0b7219100fa4a9cff`; current PR head at this check is `58ddc22d436458d295f49f6d394589f9d91bed19`. It adds the original C++ layout emitter, canonical Demiurge scout IDs, and a fail-closed K2 adapter with a versioned persistent cursor and outbox. [Actions run 48656450376](https://github.com/Hawkar-usls/janus-distributed-ai-swarm/actions/runs/48656450376) for the implementation commit is `action_required` and has **0 jobs / 0 tests**; approval is the blocker. Tests executed locally or in Actions: **0**. CodeQL on the implementation commit reported **0 alerts**.
+
+The [v1 interface](docs/KENSHI_K2_ADAPTER-v1.md) is pinned for Demiurge integration. Adapter provisioning has no default transports and trusts only a caller-supplied authenticated ingress identity. The pinned original scout roster does not specify separate lineage IDs; stable original scout IDs are retained as lineage IDs, with no generated replacements. Demiurge's Conductor is in a separate repository and is not modified here. Synthetic packets prove conformance only, not a live autonomous cycle or real observation. TACHYON training and promotion remain **HOLD** pending eligible real observations and the addendum's prospective utility exam; packet confidence is not evidence or authority.
+
 ## Core invariants
 
 ```text

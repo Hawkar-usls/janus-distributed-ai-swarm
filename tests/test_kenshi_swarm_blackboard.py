@@ -27,6 +27,15 @@ class KenshiSwarmBlackboardTests(unittest.TestCase):
         self.assertNotEqual(e1.event_id, e2.event_id)
         self.assertEqual(set(board.agents), {"A", "B"})
 
+    def test_explicit_event_identity_is_stable_and_unique(self):
+        board = KenshiSwarmBlackboard()
+        board.register_agent("A", "SCOUT")
+        event = board.append_event("A", "OBSERVATION", {"x": 1}, event_id="K2::stable")
+        self.assertEqual(event.event_id, "K2::stable")
+        with self.assertRaises(ValueError):
+            board.append_event("A", "OBSERVATION", {"x": 2}, event_id="K2::stable")
+        board.validate()
+
     def test_handoff_is_routing_context(self):
         board = KenshiSwarmBlackboard()
         board.register_agent("A", "SCOUT")

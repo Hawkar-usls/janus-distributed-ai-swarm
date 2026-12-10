@@ -126,6 +126,7 @@ class KenshiSwarmBlackboard:
         parent_event_ids: Optional[Iterable[str]] = None,
         genome_node_ids: Optional[Iterable[str]] = None,
         source_bound: bool = False,
+        event_id: Optional[str] = None,
     ) -> BlackboardEvent:
         sender = self._require_agent(sender_id)
         kind = str(kind).upper()
@@ -139,6 +140,10 @@ class KenshiSwarmBlackboard:
                 recipients.append(rid)
         parents = [str(x) for x in (parent_event_ids or [])]
         known = {event.event_id for event in self.events}
+        if event_id is not None:
+            event_id = str(event_id)
+            if not event_id.strip() or event_id in known:
+                raise ValueError("event identity must be non-empty and unique")
         for parent in parents:
             if parent not in known:
                 raise ValueError(f"unknown parent event: {parent}")
@@ -155,7 +160,7 @@ class KenshiSwarmBlackboard:
         }
         fingerprint = _hash(body)
         event = BlackboardEvent(
-            event_id=f"KSB::{sequence:08d}::{fingerprint[:16]}",
+            event_id=event_id or f"KSB::{sequence:08d}::{fingerprint[:16]}",
             fingerprint=fingerprint,
             **body,
         )
