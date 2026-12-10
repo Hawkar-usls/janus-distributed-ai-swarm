@@ -1,16 +1,14 @@
 name: Patch ADV keyboard compatibility once
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/patch-adv-keyboard-compat-once.yml'
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
   patch:
+    if: github.repository == 'Hawkar-usls/janus-distributed-ai-swarm' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,18 +23,18 @@ jobs:
 
           old1 = "  bool nEnter=ks.enter,nEsc=ks.esc,nSpace=ks.space,nL=keyNow('l','L'),nJ=keyNow('j','J'),nO=keyNow('o','O'),nZ=keyNow('z','Z'),nR=keyNow('r','R'),nD=keyNow('d','D'),nA=keyNow('a','A'),nG=keyNow('g','G'),nP=keyNow('p','P'),nI=keyNow('i','I'),nMinus=keyNow('-','_'),nPlus=keyNow('+','='),nLb=keyNow('[','{'),nRb=keyNow(']','}');"
           new1 = """  bool nEnter=ks.enter;
-  bool nEsc=ks.fn && keyNow('`','~');
-  bool nSpace=ks.space;
-  bool nL=keyNow('l','L'),nJ=keyNow('j','J'),nO=keyNow('o','O'),nZ=keyNow('z','Z'),nR=keyNow('r','R'),nD=keyNow('d','D'),nA=keyNow('a','A'),nG=keyNow('g','G'),nP=keyNow('p','P'),nI=keyNow('i','I');
-  bool nMinus=keyNow('-','_'),nPlus=keyNow('+','='),nLb=keyNow('[','{'),nRb=keyNow(']','}');"""
+            bool nEsc=ks.fn && keyNow('`','~');
+            bool nSpace=ks.space;
+            bool nL=keyNow('l','L'),nJ=keyNow('j','J'),nO=keyNow('o','O'),nZ=keyNow('z','Z'),nR=keyNow('r','R'),nD=keyNow('d','D'),nA=keyNow('a','A'),nG=keyNow('g','G'),nP=keyNow('p','P'),nI=keyNow('i','I');
+            bool nMinus=keyNow('-','_'),nPlus=keyNow('+','='),nLb=keyNow('[','{'),nRb=keyNow(']','}');"""
 
           old2 = "  bool left=ks.left||keyNow('a','A'),right=ks.right||keyNow('d','D'),up=ks.up||keyNow('w','W'),down=ks.down||keyNow('s','S');"
           new2 = """  // Compatible with both legacy and current M5Cardputer keyboard APIs.
-  // Legacy library has no ks.left/right/up/down/esc fields; Fn-layer is decoded here.
-  bool left=(ks.fn&&keyNow(',','<'))||keyNow('a','A');
-  bool right=(ks.fn&&keyNow('/','?'))||keyNow('d','D');
-  bool up=(ks.fn&&keyNow(';',':'))||keyNow('w','W');
-  bool down=(ks.fn&&keyNow('.','>'))||keyNow('s','S');"""
+            // Legacy library has no ks.left/right/up/down/esc fields; Fn-layer is decoded here.
+            bool left=(ks.fn&&keyNow(',','<'))||keyNow('a','A');
+            bool right=(ks.fn&&keyNow('/','?'))||keyNow('d','D');
+            bool up=(ks.fn&&keyNow(';',':'))||keyNow('w','W');
+            bool down=(ks.fn&&keyNow('.','>'))||keyNow('s','S');"""
 
           if old1 not in s:
               raise SystemExit('primary key declaration not found; refusing blind patch')
