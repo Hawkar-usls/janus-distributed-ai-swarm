@@ -31,6 +31,12 @@ The maintained repository is now **source-available for evaluation, not open sou
 
 Machine-readable status: [`PROJECT_STATUS.json`](PROJECT_STATUS.json)
 
+### K2 native protocol recovery — HOLD
+
+As of 2026-12-10 23:34 Kyiv, the [frozen contract](https://github.com/Hawkar-usls/janus-meta-registry/blob/8567593a0024a396e86ad31df6afa88c8c8fe374/data/K2_R1_1_NATIVE_PROTOCOL_RECOVERY.json) is only partially implemented. The K2 codec and C++ source-layout checks are proposed; GitHub Actions results and test counts for the proposed head are pending. The initial agent run is [48652655811](https://github.com/Hawkar-usls/janus-distributed-ai-swarm/actions/runs/48652655811), at head `70f7a8162809677e4df599eab4e75053d5e0b2fb`; it is not a test result.
+
+No telemetry is admitted by the codec. Trusted sender/session provisioning, replay-safe durable cursors, runtime and 17-scout Conductor integration, and independent review remain outstanding. The Conductor is in a separate repository. Synthetic packets are not autonomous cycles or real observations. TACHYON training and promotion remain **HOLD** pending real observations and the contract's evaluation; packet confidence is not evidence or authority.
+
 ## Core invariants
 
 ```text
