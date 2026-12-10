@@ -7,13 +7,15 @@ on:
       - '.janus/KENSHI_SWARM_FOUNDATION.json'
       - 'tools/kenshi_swarm_blackboard.py'
       - 'tools/kenshi_swarm_runtime.py'
+      - 'tools/kenshi_scout_roster.py'
+      - 'tools/kenshi_k2_adapter.py'
       - 'tools/kenshi_k2_codec.py'
+      - 'docs/KENSHI_K2_ADAPTER-v1.md'
       - 'tests/test_kenshi_swarm_blackboard.py'
       - 'tests/test_kenshi_swarm_runtime.py'
       - 'tests/test_kenshi_k2_codec.py'
-      - 'firmware/yaks_gate/Yaks_Gate.ino'
-      - 'firmware/beacon/Beacon_A1.ino'
-      - 'firmware/zim_geek/Zim.ino'
+      - 'tests/test_kenshi_k2_adapter.py'
+      - 'firmware/**'
       - '.github/workflows/validate-kenshi-swarm-foundation.yml'
   push:
     branches: [main]
@@ -21,13 +23,15 @@ on:
       - '.janus/KENSHI_SWARM_FOUNDATION.json'
       - 'tools/kenshi_swarm_blackboard.py'
       - 'tools/kenshi_swarm_runtime.py'
+      - 'tools/kenshi_scout_roster.py'
+      - 'tools/kenshi_k2_adapter.py'
       - 'tools/kenshi_k2_codec.py'
+      - 'docs/KENSHI_K2_ADAPTER-v1.md'
       - 'tests/test_kenshi_swarm_blackboard.py'
       - 'tests/test_kenshi_swarm_runtime.py'
       - 'tests/test_kenshi_k2_codec.py'
-      - 'firmware/yaks_gate/Yaks_Gate.ino'
-      - 'firmware/beacon/Beacon_A1.ino'
-      - 'firmware/zim_geek/Zim.ino'
+      - 'tests/test_kenshi_k2_adapter.py'
+      - 'firmware/**'
       - '.github/workflows/validate-kenshi-swarm-foundation.yml'
   workflow_dispatch:
 
@@ -57,4 +61,4 @@ jobs:
         run: |
           python tools/kenshi_swarm_blackboard.py
           python tools/kenshi_swarm_runtime.py
-          python -m unittest tests.test_kenshi_swarm_blackboard tests.test_kenshi_swarm_runtime tests.test_kenshi_k2_codec
+          python -m unittest tests.test_kenshi_swarm_blackboard tests.test_kenshi_swarm_runtime tests.test_kenshi_k2_codec tests.test_kenshi_k2_adapter

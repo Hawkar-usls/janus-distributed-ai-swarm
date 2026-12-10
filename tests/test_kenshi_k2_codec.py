@@ -22,14 +22,20 @@ GOLDEN = bytes.fromhex(
 )
 
 SOURCES = (
-    "firmware/yaks_gate/Yaks_Gate.ino",
-    "firmware/beacon/Beacon_A1.ino",
-    "firmware/zim_geek/Zim.ino",
+    tuple(
+        path.relative_to(ROOT).as_posix()
+        for path in sorted((ROOT / "firmware").rglob("*.ino"))
+        if re.search(
+            r"struct __attribute__\(\(packed\)\) JanusKenshiPacket \{",
+            path.read_text(),
+        )
+    )
 )
 
 
 class KenshiK2CodecTests(unittest.TestCase):
     def test_original_cpp_declarations_emit_literal_golden(self):
+        self.assertTrue(SOURCES)
         offsets = {
             "magic": 0, "version": 2, "flags": 3, "nodeId": 4,
             "seq": 28, "worker_id": 32, "uptime_ms": 34,
@@ -105,9 +111,9 @@ int main() {
                     decode_k2(raw)
 
     def test_preserves_unknown_flags_and_node_padding(self):
-        raw = GOLDEN[:12] + b"\xff" + GOLDEN[13:]
+        raw = GOLDEN[:3] + b"\xff" + GOLDEN[4:]
         packet = decode_k2(raw)
-        self.assertEqual(packet.flags, 0xa5)
+        self.assertEqual(packet.flags, 0xff)
         self.assertEqual(encode_k2(packet), raw)
 
 

@@ -49,10 +49,17 @@ def decode_k2(raw: bytes) -> KenshiK2Packet:
         raise ValueError("invalid K2 job state")
     if not all(math.isfinite(value) for value in fields[11:]):
         raise ValueError("nonfinite K2 float")
-    return KenshiK2Packet(flags, node_id, *fields[:14], tuple(fields[14:]))
+    return KenshiK2Packet(
+        flags,
+        node_id,
+        *fields[:14],
+        tuple(fields[14:]),
+    )
 
 
 def encode_k2(packet: KenshiK2Packet) -> bytes:
+    if not isinstance(packet, KenshiK2Packet):
+        raise ValueError("packet must be a KenshiK2Packet")
     try:
         if not isinstance(packet.node_id_raw, bytes) or len(packet.node_id_raw) != 24:
             raise ValueError("node_id_raw must be exactly 24 bytes")

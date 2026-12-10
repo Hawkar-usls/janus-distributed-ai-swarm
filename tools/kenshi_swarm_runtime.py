@@ -13,6 +13,7 @@ from typing import Any, Dict, Iterable, Optional
 
 from demiurge_spiral_swarm import SwarmSpiralController
 from kenshi_swarm_blackboard import KenshiSwarmBlackboard
+from kenshi_scout_roster import ORIGINAL_SCOUT_ROSTER
 from topa_epistemic_router import TOPAEpistemicRouter
 
 
@@ -33,8 +34,15 @@ class KenshiSpiralSwarmRuntime:
             return {"agent": agent, "turn": turn.to_dict(), "genome_node_id": node_id, "event_id": event.event_id}
         return {"agent": agent, "turn": None, "genome_node_id": self.spiral.genome.by_entity[agent_id][-1]}
 
-    def emit(self, agent_id: str, kind: str, payload: Any, *, recipients: Optional[Iterable[str]] = None, source_bound: bool = False, parent_event_ids: Optional[Iterable[str]] = None):
-        return self.blackboard.append_event(agent_id, kind, payload, recipient_ids=recipients, source_bound=source_bound, parent_event_ids=parent_event_ids)
+    def register_original_scout_roster(self) -> None:
+        """Provision the source manifest's stable scout IDs without generated identities."""
+        for agent_id, role in ORIGINAL_SCOUT_ROSTER:
+            agent = self.register_agent(agent_id, role, lineage_id=agent_id)["agent"]
+            if agent["role"] != role or agent["lineage_id"] != agent_id:
+                raise ValueError(f"original scout identity mismatch: {agent_id}")
+
+    def emit(self, agent_id: str, kind: str, payload: Any, *, recipients: Optional[Iterable[str]] = None, source_bound: bool = False, parent_event_ids: Optional[Iterable[str]] = None, event_id: Optional[str] = None):
+        return self.blackboard.append_event(agent_id, kind, payload, recipient_ids=recipients, source_bound=source_bound, parent_event_ids=parent_event_ids, event_id=event_id)
 
     def assess_claim(self, record: Dict[str, Any], *, strict: bool = True) -> Dict[str, Any]:
         """Apply TOPA before a claim can enter shared scientific state."""
