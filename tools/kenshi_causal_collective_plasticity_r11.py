@@ -13,6 +13,7 @@ from collections import Counter, defaultdict
 import torch
 import torch.nn.functional as F
 from kenshi_swarm_runtime import KenshiSpiralSwarmRuntime
+from terminal_agent_sensor_r33 import begin as sensor_begin, observe as sensor_observe
 
 ARMS = ("isolated", "cooperative", "shuffled")
 SEEDS = (11041, 11042, 11043)
@@ -155,6 +156,7 @@ def main():
                     teacher=torch.tensor(e.payload["probabilities"],dtype=torch.float32)
                     idx=rngs[i].choices(tr[i::N],k=BATCH)
                     sx,sy=inputs(full,idx)
+                    sensor_start=sensor_begin()
                     m.train();opts[i].zero_grad(set_to_none=True)
                     supervised=F.cross_entropy(m(sx)[0][:,-1,:c],sy)
                     shared=m(x)[0][:,-1,:c]
@@ -164,6 +166,10 @@ def main():
                     norm=torch.nn.utils.clip_grad_norm_(m.parameters(),1.,error_if_nonfinite=True)
                     gradients.append(float(norm))
                     opts[i].step()
+                    sensor_observe(sensor_start,experiment="KENSHI_R11",seed=seed,arm=arm,agent=names[i],
+                                   step=step+1,loss=float(loss.detach()),gradient=float(norm),gradient_kind="PRECLIP_L2",
+                                   parameters=sum(p.numel() for p in m.parameters() if p.requires_grad),
+                                   parent=plan["parent_tensor_sha256"],handoff=e.event_id)
                     rt.commit_turn(names[i],{"role":"NEURAL_RESEARCH","status":"ACTIVE",
                          "local_state":{"step":step,"tensor":tensor_digest(m.state_dict())}},
                          trigger_event_ids=[e.event_id],promoted=False,outcome="RESEARCH_UPDATE_UNADMITTED")
