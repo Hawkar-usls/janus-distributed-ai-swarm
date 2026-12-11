@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'tools/kenshi_selective_neural_symbiosis_r12a.py'
+      - 'tools/terminal_live_worker_r34.py'
       - '.github/workflows/kenshi-selective-neural-symbiosis-r12a.yml'
   workflow_dispatch:
 permissions:
@@ -74,7 +75,43 @@ jobs:
           set -eu
           mkdir -p "$RUNNER_TEMP/kenshi-r12a"
           python -m py_compile tools/kenshi_selective_neural_symbiosis_r12a.py
-          python tools/kenshi_selective_neural_symbiosis_r12a.py --genesis _genesis --demihead _demihead --demiurge _demiurge --registry _registry --out "$RUNNER_TEMP/kenshi-r12a"
+          python tools/terminal_live_worker_r34.py launch -- python tools/kenshi_selective_neural_symbiosis_r12a.py --genesis _genesis --demihead _demihead --demiurge _demiurge --registry _registry --out "$RUNNER_TEMP/kenshi-r12a"
+      - name: Observe current KENSHI neural steps (1)
+        continue-on-error: true
+        run: python tools/terminal_live_worker_r34.py snapshot 1 1 30
+      - name: Publish bounded KENSHI live snapshot (1)
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: terminal-agent-live-r12a-${{ github.run_id }}-${{ github.run_attempt }}-1
+          path: ${{ runner.temp }}/janus-terminal-r34-live/snapshot-1.json
+          retention-days: 1
+          if-no-files-found: ignore
+      - name: Observe current KENSHI neural steps (2)
+        continue-on-error: true
+        run: python tools/terminal_live_worker_r34.py snapshot 2 128 15
+      - name: Publish bounded KENSHI live snapshot (2)
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: terminal-agent-live-r12a-${{ github.run_id }}-${{ github.run_attempt }}-2
+          path: ${{ runner.temp }}/janus-terminal-r34-live/snapshot-2.json
+          retention-days: 1
+          if-no-files-found: ignore
+      - name: Observe current KENSHI neural steps (3)
+        continue-on-error: true
+        run: python tools/terminal_live_worker_r34.py snapshot 3 384 15
+      - name: Publish bounded KENSHI live snapshot (3)
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: terminal-agent-live-r12a-${{ github.run_id }}-${{ github.run_attempt }}-3
+          path: ${{ runner.temp }}/janus-terminal-r34-live/snapshot-3.json
+          retention-days: 1
+          if-no-files-found: ignore
+      - name: Observe original trainer completion and propagate exit status
+        if: always()
+        run: python tools/terminal_live_worker_r34.py finish
       - uses: actions/upload-artifact@v4
         if: always()
         with:
