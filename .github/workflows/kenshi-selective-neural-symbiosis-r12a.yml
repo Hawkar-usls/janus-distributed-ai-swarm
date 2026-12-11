@@ -59,6 +59,13 @@ jobs:
           git -C _registry remote add origin https://github.com/Hawkar-usls/janus-meta-registry.git
           git -C _registry fetch --depth=500 --filter=blob:none origin d41c0c18a932503197a6a159c9002e9baa6d985b
           git -C _registry update-ref HEAD FETCH_HEAD
+      - name: CHRONOSYNC before neural window
+        if: github.ref == 'refs/heads/main' && github.event.repository.private == false
+        continue-on-error: true
+        uses: Hawkar-usls/Janus-Demiurge/.github/actions/terminal-clock-witness@2cccf4119d78f7120e153e165eb1f4204566ad82
+        with:
+          phase: before
+
       - name: Execute matched real development interventions
         env:
           OMP_NUM_THREADS: '1'
@@ -75,6 +82,23 @@ jobs:
           path: ${{ runner.temp }}/kenshi-r12a/
           retention-days: 14
           if-no-files-found: warn
+      - name: CHRONOSYNC after neural window
+        if: always() && github.ref == 'refs/heads/main' && github.event.repository.private == false
+        continue-on-error: true
+        uses: Hawkar-usls/Janus-Demiurge/.github/actions/terminal-clock-witness@2cccf4119d78f7120e153e165eb1f4204566ad82
+        with:
+          phase: after
+
+      - name: Publish CHRONOSYNC clock observations
+        if: always() && github.ref == 'refs/heads/main' && github.event.repository.private == false
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: terminal-clock-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/terminal-clock-r34/*.json
+          retention-days: 3
+          if-no-files-found: ignore
+
       - name: Publish individual neural operation observations
         if: always() && github.ref == 'refs/heads/main'
         continue-on-error: true
