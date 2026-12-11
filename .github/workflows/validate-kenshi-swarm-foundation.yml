@@ -107,3 +107,12 @@ jobs:
           path: ${{ runner.temp }}/kenshi-r11/
           retention-days: 14
           if-no-files-found: warn
+      - name: Publish individual neural operation observations
+        if: always() && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: terminal-agent-steps-r11-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/janus-terminal-r33/agent-steps.jsonl
+          retention-days: 3
+          if-no-files-found: ignore
