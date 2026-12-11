@@ -12,6 +12,7 @@ from pathlib import Path
 import torch
 import torch.nn.functional as F
 from kenshi_swarm_runtime import KenshiSpiralSwarmRuntime
+from terminal_agent_sensor_r33 import begin as sensor_begin, observe as sensor_observe
 from kenshi_causal_collective_plasticity_r11 import (
     need, canon, sha, git, write, CUSTODY, ROOT_HEAD, GENESIS_HEAD, DEMI_HEAD)
 
@@ -184,7 +185,12 @@ def main():
                     ev=rt.handoff(names[donors[k]],[names[i]],payload);wire+=len(canon(payload))
                     need(ev.recipient_ids==[names[i]],"HANDOFF")
                     t=torch.tensor(ev.payload["probabilities"],dtype=torch.float32)
-                    step(m,opts[i],sx,sy,x,t,actual+1);actual+=1
+                    sensor_start=sensor_begin()
+                    measured_loss=step(m,opts[i],sx,sy,x,t,actual+1);actual+=1
+                    sensor_observe(sensor_start,experiment="KENSHI_R12A",seed=seed,arm=arm,agent=names[i],
+                                   step=rnd+1,loss=measured_loss,gradient=None,gradient_kind="UNAVAILABLE_ORIGINAL_MAAT_RETURN",
+                                   parameters=sum(p.numel() for p in m.parameters() if p.requires_grad),
+                                   parent=pd,handoff=ev.event_id)
                     rt.commit_turn(names[i],{"role":"NEURAL_RESEARCH","status":"ACTIVE","local_state":{"round":rnd,"tensor":tensor_digest(m.state_dict())}},trigger_event_ids=[ev.event_id],promoted=False,outcome="UNADMITTED")
             rt.validate()
             need(actual==N*ROUNDS and probes==actual*7,"MATCHED_COUNTS")
