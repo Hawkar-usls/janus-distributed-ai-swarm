@@ -11,6 +11,7 @@ import argparse
 import base64
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import urllib.request
@@ -50,6 +51,10 @@ def get(path):
         f"https://api.github.com/repos/{META}/contents/{path}?ref=main",
         headers={"Accept":"application/vnd.github+json",
                  "User-Agent":"JANUS-ESSENCE-Peer-Mailbox/1"})
+    # Read-only GitHub Actions token for the fixed public Registry API host.
+    # An unredirected header is not forwarded to any redirect destination.
+    if os.environ.get("GH_TOKEN"):
+        request.add_unredirected_header("Authorization","Bearer "+os.environ["GH_TOKEN"])
     with urllib.request.urlopen(request,timeout=15) as conn:
         data=conn.read(200_001)
     if len(data)>200_000:raise ValueError("PEER_API_OVERSIZE")
