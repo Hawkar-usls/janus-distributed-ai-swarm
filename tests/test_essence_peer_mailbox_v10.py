@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/".janus/essence"))
@@ -115,6 +116,17 @@ class InboundMailboxContracts(unittest.TestCase):
     def test_network_path_traversal_denied_before_fetch(self):
         with self.assertRaisesRegex(ValueError,"UNAPPROVED_META_REGISTRY_PATH"):
             m.get("../private")
+
+class ReadOnlyTransportContract(unittest.TestCase):
+    def test_api_auth_is_unredirected_and_limited_to_approved_path(self):
+        with patch.dict("os.environ", {"GH_TOKEN":"unit-test-placeholder"}), \
+             patch.object(m.urllib.request,"urlopen",side_effect=RuntimeError("transport-stop")) as fetch:
+            with self.assertRaisesRegex(RuntimeError,"transport-stop"):
+                m.get(m.INDEX)
+            request=fetch.call_args.args[0]
+            self.assertTrue(request.full_url.startswith("https://api.github.com/repos/"+m.META+"/contents/"))
+            self.assertEqual(request.unredirected_hdrs.get("Authorization"),"Bearer unit-test-placeholder")
+            self.assertNotIn("Authorization",request.headers)
 
 if __name__=="__main__":
     unittest.main()
