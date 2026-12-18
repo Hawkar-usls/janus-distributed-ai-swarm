@@ -1,0 +1,45 @@
+name: SWARM R2.1 Native Evidence Binding
+on:
+  push:
+    branches: [research/swarm-intelligence-r1]
+    paths:
+      - 'tools/swarm_intelligence_r2_1.py'
+      - '.github/workflows/swarm-r2-native-evidence.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  evidence:
+    if: ${{ github.event.repository.private == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: SNAP evidence binding
+        run: python3 tools/swarm_intelligence_r2_1.py snap
+      - name: Verify exact completed R2.0 source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/Hawkar-usls/janus-distributed-ai-swarm/actions/runs/47714281700 > source-run.json
+          python3 -c 'import sys,json;sys.path.insert(0,"tools");from swarm_intelligence_r2_1 import validate_run;validate_run(json.load(open("source-run.json")))'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47714281700
+          name: r20-manifest
+          path: manifest
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47714281700
+          pattern: recovery-*
+          path: receipts
+      - name: Import source receipts into existing spiral controller
+        run: python3 tools/swarm_intelligence_r2_1.py bind --run source-run.json --manifest manifest --expected 21d2572afac702b6228345bb8fd173a1d4aabc6896335b155e6ee0c5375b7069 --root receipts --out evidence
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r21-demiurge-evidence
+          path: evidence/
+          retention-days: 90
+          if-no-files-found: error

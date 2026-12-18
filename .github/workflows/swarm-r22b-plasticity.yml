@@ -1,0 +1,91 @@
+name: SWARM R2.2B Selective Neural Plasticity
+on:
+  push:
+    branches: [research/swarm-intelligence-r1]
+    paths:
+      - 'tools/swarm_intelligence_r2_2b.py'
+      - '.github/workflows/swarm-r22b-plasticity.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    if: ${{ github.event.repository.private == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: ['0', '1', 'central']
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Hawkar-usls/Janus-Demiurge
+          ref: cbc87263d318dc944b91de91c2473cc4fe81197e
+          path: native
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --disable-pip-version-check torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install --disable-pip-version-check numpy==2.2.6
+      - run: python -c 'import torch,numpy; assert torch.tensor([1.0]).numpy().tolist()==[1.0]'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47715895768
+          pattern: worker-*
+          path: workers
+      - run: python3 tools/swarm_intelligence_r2_2b.py train --root native --workers workers --arm ${{ matrix.arm }} --out candidates
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: next-${{ matrix.arm }}
+          path: candidates/
+          retention-days: 90
+          if-no-files-found: error
+  exam:
+    needs: train
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Hawkar-usls/Janus-Demiurge
+          ref: cbc87263d318dc944b91de91c2473cc4fe81197e
+          path: native
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --disable-pip-version-check torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install --disable-pip-version-check numpy==2.2.6
+      - run: python -c 'import torch,numpy; assert torch.tensor([1.0]).numpy().tolist()==[1.0]'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47715895768
+          pattern: worker-*
+          path: workers
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Hawkar-usls/Janus-Demiurge
+          ref: 7d7a95db3e3899307875b1efc5ffb45cc4a717d7
+          path: heritage
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: next-*
+          path: trained
+      - run: python3 tools/swarm_intelligence_r2_2b.py exam --root native --history heritage --workers workers --trained trained --out evidence
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r22b-selective-neural
+          path: evidence/
+          retention-days: 90
+          if-no-files-found: error
