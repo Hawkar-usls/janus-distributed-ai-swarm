@@ -1,10 +1,10 @@
 {
-  "acknowledged_at": "2026-12-28T12:30:57.028360Z",
-  "batch_id": "9bf908d220a731b45fcb",
-  "last_sequence": 152,
+  "acknowledged_at": "2026-12-28T23:01:10.942239Z",
+  "batch_id": "6ff3aefff4f644ccd8fc",
+  "last_sequence": 153,
   "schema": "janus.beetle.inbox_ack.v1",
   "scientific_authority_delta": 0,
-  "sha256": "1e0c537cc35566d07e60bb47a7b4da800ca1fb263728ca810b62d75e0e267254",
+  "sha256": "091875467f2c1083166c3a043f6a327844df4a39aafab57f0eff742cb5e52613",
   "status": "INBOX_DURABLE_UNVERIFIED__NOT_RUNTIME_CONSUMPTION",
   "target_repository": "Hawkar-usls/janus-distributed-ai-swarm"
 }
